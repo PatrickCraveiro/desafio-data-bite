@@ -7,7 +7,10 @@
       <app-coupon-form (submitted)="onFormSubmitted($event)" />
     }
     @case ('timer') {
-      <app-coupon-timer [firstName]="firstName()" />
+      <app-coupon-timer [firstName]="firstName()" [endAt]="endAt()" (finished)="stage.set('coupon')" />
+    }
+    @case ('coupon') {
+      <app-coupon-result [firstName]="firstName()" (restart)="onRestart()" />
     }
   }
 </div>

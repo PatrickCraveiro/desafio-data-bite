@@ -1,7 +1,7 @@
 <span class="text-[13px] font-bold tracking-eyebrow text-accent">GERANDO SEU CUPOM</span>
 
 <p role="timer" class="text-[clamp(88px,10vw,120px)] leading-none font-extrabold tracking-heading text-ink tabular-nums">
-  {{ clock }}
+  {{ clock() }}
 </p>
 
 <div
@@ -9,10 +9,10 @@
   aria-label="Progresso da geração do cupom"
   aria-valuemin="0"
   aria-valuemax="100"
-  [attr.aria-valuenow]="progress"
+  [attr.aria-valuenow]="progress()"
   class="h-1.5 overflow-hidden rounded-full bg-track"
 >
-  <div class="h-full bg-accent transition-[width] duration-250 ease-linear" [style.width.%]="progress"></div>
+  <div class="h-full bg-accent transition-[width] duration-250 ease-linear" [style.width.%]="progress()"></div>
 </div>
 
 <p class="text-base leading-relaxed text-muted">Quase lá, {{ firstName() }}. Não feche esta página.</p>

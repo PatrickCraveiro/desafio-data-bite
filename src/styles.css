@@ -41,3 +41,7 @@
     color: var(--color-placeholder);
   }
 }
+
+@utility btn-primary {
+  @apply rounded-lg bg-accent px-5.5 py-4.5 text-[17px] font-extrabold text-white transition-colors enabled:cursor-pointer enabled:hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50;
+}

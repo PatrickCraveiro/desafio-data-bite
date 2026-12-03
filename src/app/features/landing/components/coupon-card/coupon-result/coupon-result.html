@@ -1,0 +1,29 @@
+<span class="text-[13px] font-bold tracking-eyebrow text-accent">CUPOM LIBERADO</span>
+
+<h2 class="text-4xl leading-[1.02] font-extrabold tracking-heading">Pronto, {{ firstName() }}.</h2>
+
+<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-dashed border-accent px-6 py-5.5">
+  <span class="text-[clamp(28px,3.6vw,36px)] font-extrabold tracking-tight">{{ promo.couponCode }}</span>
+
+  <button
+    type="button"
+    aria-live="polite"
+    (click)="copyCode()"
+    class="cursor-pointer rounded-lg bg-ink px-4 py-2.5 text-sm font-bold text-white transition hover:bg-ink-strong active:scale-95"
+  >
+    {{ copied() ? 'Copiado ✓' : 'Copiar' }}
+  </button>
+</div>
+
+<p class="text-base text-muted">{{ promo.discountPercent }}% OFF no primeiro mês.</p>
+
+<button type="button" class="btn-primary">Cadastre seu restaurante</button>
+
+<!-- Tem cara de link, mas é botão porque executa uma ação (volta pro formulário) em vez de levar pra outra página -->
+<button
+  type="button"
+  (click)="restart.emit()"
+  class="cursor-pointer self-start text-[13px] text-subtle transition-colors hover:text-accent"
+>
+  Usar outros dados
+</button>
