@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, output } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { maskPhone } from '../../../../../shared/utils/phone-mask';
 import { brMobileValidator, fullNameValidator, minTrimmedLength } from '../../../../../shared/utils/validators';
@@ -30,7 +30,10 @@ export class CouponForm {
     this.form.controls.phone.setValue(maskPhone(input.value, deleting));
   }
 
+  readonly submitted = output<string>();
+
   protected onSubmit(): void {
     console.log('Cupom liberado');
+    this.submitted.emit(this.form.controls.name.value);
   }
 }
