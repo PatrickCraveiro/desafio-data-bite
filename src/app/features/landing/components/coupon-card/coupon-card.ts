@@ -1,5 +1,6 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { CouponService } from '../../../../core/services/coupon.service';
+import { SavedCoupon, clearCoupon, loadCoupon, saveCoupon } from '../../../../shared/utils/coupon-storage';
 import { PROMO } from '../../promo';
 import { CouponForm, SubmittedLead } from './coupon-form/coupon-form';
 import { CouponResult } from './coupon-result/coupon-result';
@@ -25,10 +26,37 @@ export class CouponCard {
   // O timer e o cupom chamam a pessoa pelo primeiro nome, então calculo aqui uma vez só
   protected readonly firstName = computed(() => this.name().trim().split(/\s+/)[0]);
 
+  constructor() {
+    const saved = loadCoupon();
+    if (saved) this.restore(saved);
+
+    effect(() => {
+      const phone = this.phone();
+      if (!phone) return clearCoupon();
+      saveCoupon({ name: this.name(), phone, endAt: this.endAt(), code: this.code() });
+    });
+  }
+
+  private restore(saved: SavedCoupon): void {
+    this.name.set(saved.name);
+    this.phone.set(saved.phone);
+    this.endAt.set(saved.endAt);
+
+    if (saved.code) {
+      this.code.set(saved.code);
+      this.stage.set('coupon');
+    } else if (saved.endAt > Date.now()) {
+      this.stage.set('timer');
+    } else {
+      this.onTimerFinished();
+    }
+  }
+
   protected async onFormSubmitted(lead: SubmittedLead): Promise<void> {
     this.name.set(lead.name);
     this.phone.set(lead.phone);
     this.code.set('');
+    this.endAt.set(Date.now() + PROMO.countdownSeconds * 1000);
 
     // Verifica se já existe cadastro para não fazer o usuário esperar novamente
     if (lead.existing) {
@@ -41,7 +69,6 @@ export class CouponCard {
       }
     }
 
-    this.endAt.set(Date.now() + PROMO.countdownSeconds * 1000);
     this.stage.set('timer');
   }
 

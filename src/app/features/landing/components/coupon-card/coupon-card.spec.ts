@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CouponService } from '../../../../core/services/coupon.service';
 import { LeadService } from '../../../../core/services/lead.service';
+import { loadCoupon, saveCoupon } from '../../../../shared/utils/coupon-storage';
 import { CouponCard } from './coupon-card';
 
 describe('CouponCard', () => {
@@ -19,6 +20,7 @@ describe('CouponCard', () => {
   };
 
   const fillAndSubmit = async () => {
+    await createCard();
     const values: Record<string, string> = {
       name: 'Ana Silva',
       restaurant: 'Cantina da Ana',
@@ -53,10 +55,15 @@ describe('CouponCard', () => {
         { provide: CouponService, useValue: { generate } },
       ],
     });
+    localStorage.clear();
+  });
+
+  // Criado depois do beforeEach, para os testes de F5 conseguirem salvar algo no storage antes
+  const createCard = async () => {
     fixture = TestBed.createComponent(CouponCard);
     el = fixture.nativeElement;
     await fixture.whenStable();
-  });
+  };
 
   afterEach(() => vi.useRealTimers());
 
@@ -122,5 +129,47 @@ describe('CouponCard', () => {
 
     expect(el.querySelector<HTMLInputElement>('input[name="name"]')!.value).toBe('');
     expect(text()).not.toContain('Pronto, Ana.');
+  });
+
+  it('salva o andamento enquanto o timer roda', async () => {
+    await fillAndSubmit();
+
+    expect(loadCoupon()).toEqual({ name: 'Ana Silva', phone: '21999998888', endAt: Date.now() + 120_000, code: '' });
+  });
+
+  it('F5 no meio da fila continua o timer de onde parou', async () => {
+    saveCoupon({ name: 'Ana Silva', phone: '21999998888', endAt: Date.now() + 50_000, code: '' });
+    await createCard();
+
+    expect(text()).toContain('00:50');
+    expect(text()).toContain('Quase lá, Ana.');
+  });
+
+  it('F5 depois da fila sem cupom salvo tenta gerar o cupom', async () => {
+    saveCoupon({ name: 'Ana Silva', phone: '21999998888', endAt: Date.now() - 1000, code: '' });
+    await createCard();
+    await settle();
+
+    expect(generate).toHaveBeenCalledWith('21999998888');
+    expect(text()).toContain('BB30-ABCD2345');
+  });
+
+  it('F5 com cupom já gerado mostra o cupom sem chamar o Firestore', async () => {
+    saveCoupon({ name: 'Ana Silva', phone: '21999998888', endAt: Date.now() - 1000, code: 'BB30-WXYZ6789' });
+    await createCard();
+
+    expect(generate).not.toHaveBeenCalled();
+    expect(text()).toContain('Pronto, Ana.');
+    expect(text()).toContain('BB30-WXYZ6789');
+  });
+
+  it('"Usar outros dados" limpa o andamento salvo', async () => {
+    await fillAndSubmit();
+    await advance(120_000);
+
+    button('Usar outros dados').click();
+    await fixture.whenStable();
+
+    expect(loadCoupon()).toBeNull();
   });
 });
