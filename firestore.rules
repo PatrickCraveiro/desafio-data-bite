@@ -1,0 +1,67 @@
+rules_version = '2';
+
+// Sem Cloud Functions no plano Spark, as regras fazem o papel do backend. Tudo bloqueado por padrão, liberando só o necessário
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Celular como ID do lead, impedindo cadastro duplicado
+    match /leads/{phone} {
+      allow create: if isValidLead(phone, request.resource.data);
+    }
+
+    // Um cupom por celular. Leitura liberada só pelo ID, para recuperar o cupom em outro aparelho
+    match /coupons/{phone} {
+      allow get: if true;
+      allow create: if isValidCoupon(phone, request.resource.data);
+    }
+
+    // Código do cupom como ID, garantindo que não se repita
+    match /couponCodes/{code} {
+      allow create: if isValidCouponCode(code, request.resource.data);
+    }
+
+    match /events/{eventId} {
+      allow create: if isValidEvent(request.resource.data);
+    }
+
+    function isPhone(value) {
+      return value is string && value.matches('^[1-9]{2}9[0-9]{8}$');
+    }
+
+    function isServerTime(value) {
+      return value == request.time;
+    }
+
+    function isValidLead(phone, lead) {
+      return lead.keys().hasOnly(['name', 'restaurant', 'phone', 'email', 'createdAt'])
+        && isPhone(lead.phone) && lead.phone == phone
+        && isServerTime(lead.createdAt);
+    }
+
+    // Cupom liberado só 120s após o cadastro, pelo horário do servidor (mesmo valor do countdownSeconds no promo.ts)
+    function isValidCoupon(phone, coupon) {
+      return coupon.keys().hasOnly(['code', 'createdAt'])
+        && coupon.keys().hasAll(['code', 'createdAt'])
+        && coupon.code is string && coupon.code.matches('^BB30-[A-HJ-NP-Z2-9]{8}$')
+        && isServerTime(coupon.createdAt)
+        && exists(/databases/$(database)/documents/leads/$(phone))
+        && request.time >= get(/databases/$(database)/documents/leads/$(phone)).data.createdAt + duration.value(120, 's')
+        && existsAfter(/databases/$(database)/documents/couponCodes/$(coupon.code));
+    }
+
+    // Código só pode ser registrado junto com o cupom
+    function isValidCouponCode(code, entry) {
+      return entry.keys().hasOnly(['phone'])
+        && isPhone(entry.phone)
+        && getAfter(/databases/$(database)/documents/coupons/$(entry.phone)).data.code == code;
+    }
+
+    function isValidEvent(event) {
+      return event.keys().hasOnly(['type', 'leadId', 'createdAt'])
+        && event.keys().hasAll(['type', 'createdAt'])
+        && event.type in ['page_view', 'coupon_copied', 'signup_clicked']
+        && (!('leadId' in event) || isPhone(event.leadId))
+        && isServerTime(event.createdAt);
+    }
+  }
+}
