@@ -8,6 +8,7 @@ import { PROMO } from '../../../promo';
 })
 export class CouponResult {
   readonly firstName = input.required<string>();
+  readonly code = input.required<string>();
   readonly restart = output<void>();
 
   protected readonly promo = PROMO;
@@ -23,7 +24,7 @@ export class CouponResult {
     // Se o navegador bloquear a área de transferência, só não mostro o "Copiado",
     // pra não dizer que copiou quando não copiou
     try {
-      await navigator.clipboard.writeText(PROMO.couponCode);
+      await navigator.clipboard.writeText(this.code());
     } catch {
       return;
     }

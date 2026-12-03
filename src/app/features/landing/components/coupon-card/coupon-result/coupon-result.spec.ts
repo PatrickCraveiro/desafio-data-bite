@@ -15,6 +15,7 @@ describe('CouponResult', () => {
 
     fixture = TestBed.createComponent(CouponResult);
     fixture.componentRef.setInput('firstName', 'Ana');
+    fixture.componentRef.setInput('code', 'BB30-ABCD2345');
     el = fixture.nativeElement;
     await fixture.whenStable();
   });
@@ -23,7 +24,7 @@ describe('CouponResult', () => {
     copyButton().click();
     await fixture.whenStable();
 
-    expect(writeText).toHaveBeenCalledWith('BLACKBITE30');
+    expect(writeText).toHaveBeenCalledWith('BB30-ABCD2345');
     expect(copyButton().textContent!.trim()).toBe('Copiado ✓');
   });
 

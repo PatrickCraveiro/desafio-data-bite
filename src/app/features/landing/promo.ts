@@ -2,6 +2,6 @@
 export const PROMO = {
   discountPercent: 30,
   basePrice: 299,
-  couponCode: 'BLACKBITE30',
+  couponPrefix: 'BB30',
   countdownSeconds: 120,
 } as const;

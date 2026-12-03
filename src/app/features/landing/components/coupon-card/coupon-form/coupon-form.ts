@@ -1,7 +1,14 @@
-import { Component, inject, output } from '@angular/core';
+import { Component, inject, output, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { maskPhone } from '../../../../../shared/utils/phone-mask';
+import { LeadService } from '../../../../../core/services/lead.service';
+import { maskPhone, onlyDigits } from '../../../../../shared/utils/phone-mask';
 import { brMobileValidator, fullNameValidator, minTrimmedLength } from '../../../../../shared/utils/validators';
+
+export interface SubmittedLead {
+  name: string;
+  phone: string;
+  existing: boolean;
+}
 
 @Component({
   selector: 'app-coupon-form',
@@ -10,6 +17,7 @@ import { brMobileValidator, fullNameValidator, minTrimmedLength } from '../../..
 })
 export class CouponForm {
   private readonly fb = inject(NonNullableFormBuilder);
+  private readonly leadService = inject(LeadService);
 
   protected readonly form = this.fb.group({
     name: ['', [Validators.required, fullNameValidator]],
@@ -30,10 +38,25 @@ export class CouponForm {
     this.form.controls.phone.setValue(maskPhone(input.value, deleting));
   }
 
-  readonly submitted = output<string>();
+  readonly submitted = output<SubmittedLead>();
 
-  protected onSubmit(): void {
-    console.log('Cupom liberado');
-    this.submitted.emit(this.form.controls.name.value);
+  protected readonly submitting = signal(false);
+  protected readonly submitError = signal(false);
+
+  protected async onSubmit(): Promise<void> {
+    if (this.form.invalid || this.submitting()) return;
+
+    this.submitting.set(true);
+    this.submitError.set(false);
+
+    try {
+      const lead = this.form.getRawValue();
+      const result = await this.leadService.create(lead);
+      this.submitted.emit({ name: lead.name, phone: onlyDigits(lead.phone), existing: result === 'existing' });
+    } catch {
+      this.submitError.set(true);
+    } finally {
+      this.submitting.set(false);
+    }
   }
 }

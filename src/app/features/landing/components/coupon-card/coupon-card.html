@@ -7,10 +7,26 @@
       <app-coupon-form (submitted)="onFormSubmitted($event)" />
     }
     @case ('timer') {
-      <app-coupon-timer [firstName]="firstName()" [endAt]="endAt()" (finished)="stage.set('coupon')" />
+      <app-coupon-timer [firstName]="firstName()" [endAt]="endAt()" (finished)="onTimerFinished()" />
     }
     @case ('coupon') {
-      <app-coupon-result [firstName]="firstName()" (restart)="onRestart()" />
+      @if (code()) {
+        <app-coupon-result [firstName]="firstName()" [code]="code()" (restart)="onRestart()" />
+      } @else if (couponError()) {
+        <div class="flex flex-1 flex-col justify-center gap-5 text-center">
+          <p role="alert" class="text-[17px] font-semibold text-ink-strong">
+            Não foi possível gerar seu cupom agora. Verifique sua conexão e tente novamente.
+          </p>
+          <button type="button" class="btn-primary" (click)="generateCoupon()">Tentar novamente</button>
+        </div>
+      } @else {
+        <div class="flex flex-1 flex-col justify-center text-center" aria-live="polite">
+          <span class="text-[13px] font-bold tracking-eyebrow text-accent">GERANDO SEU CUPOM</span>
+          <p class="mt-3 text-2xl font-extrabold tracking-heading text-ink-strong">
+            Só mais um instante, {{ firstName() }}.
+          </p>
+        </div>
+      }
     }
   }
 </div>

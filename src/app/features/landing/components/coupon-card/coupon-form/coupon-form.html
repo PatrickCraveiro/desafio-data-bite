@@ -66,9 +66,15 @@
 
   <button
     type="submit"
-    [disabled]="form.invalid"
+    [disabled]="form.invalid || submitting()"
     class="btn-primary mt-1"
   >
-    Liberar meu cupom
+    {{ submitting() ? 'Enviando...' : 'Liberar meu cupom' }}
   </button>
+
+  @if (submitError()) {
+    <p role="alert" class="text-center text-xs text-accent">
+      Não foi possível enviar agora. Verifique sua conexão e tente novamente.
+    </p>
+  }
 </form>

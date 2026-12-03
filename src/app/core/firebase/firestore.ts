@@ -1,10 +1,15 @@
 import { InjectionToken } from '@angular/core';
-import { initializeApp } from 'firebase/app';
-import { Firestore, getFirestore } from 'firebase/firestore';
+import type { Firestore } from 'firebase/firestore';
 import { environment } from '../../../environments/environment';
 
-// Inicializa o Firebase e cria um token de injeção para o Firestore, que pode ser usado em qualquer lugar da aplicação
-export const FIRESTORE = new InjectionToken<Firestore>('FIRESTORE', {
+// Firestore carregado sob demanda: o SDK só é baixado quando alguém usa, deixando a página inicial leve
+export const FIRESTORE = new InjectionToken<Promise<Firestore>>('FIRESTORE', {
   providedIn: 'root',
-  factory: () => getFirestore(initializeApp(environment.firebase)),
+  factory: async () => {
+    const [{ initializeApp }, { getFirestore }] = await Promise.all([
+      import('firebase/app'),
+      import('firebase/firestore'),
+    ]);
+    return getFirestore(initializeApp(environment.firebase));
+  },
 });

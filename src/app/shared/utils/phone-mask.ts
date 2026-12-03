@@ -1,5 +1,9 @@
+export function onlyDigits(value: string): string {
+  return value.replace(/\D/g, '');
+}
+
 export function maskPhone(value: string, deleting = false): string {
-  const digits = value.replace(/\D/g, '').slice(0, 11);
+  const digits = onlyDigits(value).slice(0, 11);
   if (!digits) return '';
   if (digits.length < 2) return `(${digits}`;
 
