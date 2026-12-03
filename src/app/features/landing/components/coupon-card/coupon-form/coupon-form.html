@@ -1,0 +1,74 @@
+<form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-4" novalidate>
+  <label class="flex flex-col gap-2 text-sm text-muted">
+    Seu nome
+    <input
+      formControlName="name"
+      name="name"
+      type="text"
+      placeholder="Nome e sobrenome"
+      autocomplete="name"
+      [attr.aria-invalid]="hasError('name')"
+      class="rounded-lg border border-field bg-white px-4 py-3.5 text-base text-ink transition-colors outline-none focus:border-ink aria-invalid:border-accent"
+    />
+    @if (hasError('name')) {
+      <span class="text-xs text-accent">Por favor, insira seu nome completo</span>
+    }
+  </label>
+
+  <label class="flex flex-col gap-2 text-sm text-muted">
+    Restaurante
+    <input
+      formControlName="restaurant"
+      name="restaurant"
+      type="text"
+      placeholder="Nome do seu restaurante"
+      autocomplete="organization"
+      [attr.aria-invalid]="hasError('restaurant')"
+      class="rounded-lg border border-field bg-white px-4 py-3.5 text-base text-ink transition-colors outline-none focus:border-ink aria-invalid:border-accent"
+    />
+    @if (hasError('restaurant')) {
+      <span class="text-xs text-accent">Por favor, insira o nome do restaurante</span>
+    }
+  </label>
+
+  <label class="flex flex-col gap-2 text-sm text-muted">
+    Celular
+    <input
+      formControlName="phone"
+      name="phone"
+      type="tel"
+      placeholder="(21) 90000-0000"
+      autocomplete="tel"
+      [attr.aria-invalid]="hasError('phone')"
+      (input)="onPhoneInput($event)"
+      class="rounded-lg border border-field bg-white px-4 py-3.5 text-base text-ink transition-colors outline-none focus:border-ink aria-invalid:border-accent"
+    />
+    @if (hasError('phone')) {
+      <span class="text-xs text-accent">Por favor, insira um celular válido</span>
+    }
+  </label>
+
+  <label class="flex flex-col gap-2 text-sm text-muted">
+    E-mail
+    <input
+      formControlName="email"
+      name="email"
+      type="email"
+      placeholder="voce@restaurante.com.br"
+      autocomplete="email"
+      [attr.aria-invalid]="hasError('email')"
+      class="rounded-lg border border-field bg-white px-4 py-3.5 text-base text-ink transition-colors outline-none focus:border-ink aria-invalid:border-accent"
+    />
+    @if (hasError('email')) {
+      <span class="text-xs text-accent">Por favor, insira um e-mail válido</span>
+    }
+  </label>
+
+  <button
+    type="submit"
+    [disabled]="form.invalid"
+    class="mt-1 rounded-lg bg-accent px-5.5 py-4.5 text-[17px] font-extrabold text-white transition-colors enabled:cursor-pointer enabled:hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+  >
+    Liberar meu cupom
+  </button>
+</form>
