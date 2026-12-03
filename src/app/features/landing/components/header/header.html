@@ -1,0 +1,16 @@
+<header
+  class="mx-auto flex max-w-page items-center justify-between gap-4 rounded-full border border-line bg-white py-2 pr-2 pl-7 shadow-header"
+>
+  <img src="logo.png" alt="Databite" width="2048" height="742" class="h-10 w-auto" />
+
+  <!-- O botão fica no header porque ele acompanha a rolagem, então o cupom tá sempre a um clique, não importa onde a pessoa esteja na página
+       Outro motivo para utilizar o botão no header é devido ao layout do site original da Databite, que também tem o botão no header, mantendo o mesmo padrão de layout.
+  -->
+  <button
+    type="button"
+    class="cursor-pointer rounded-full bg-accent px-5.5 py-3.5 text-[15px] font-extrabold whitespace-nowrap text-white hover:bg-accent-hover"
+    (click)="scrollToForm()"
+  >
+    Resgatar cupom
+  </button>
+</header>

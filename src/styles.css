@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 
+/* Cores e fonte copiadas do site da Databite (databite.com.br). Como a landing é da empresa, tentei manter um padrão visual da marca
+   Deixei tudo no @theme porque aí o Tailwind já gera as classes e se alguma cor mudar a troca será realizada em um lugar */
 @theme {
   --font-sans: 'Archivo', system-ui, sans-serif;
 
