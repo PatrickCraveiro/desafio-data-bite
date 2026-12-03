@@ -1,0 +1,26 @@
+<section class="px-6 pt-24 pb-28">
+  <div class="mx-auto grid max-w-page items-center gap-16 lg:grid-cols-2">
+    <div class="flex flex-col gap-7">
+      <span class="self-start rounded-md bg-ink-strong px-3.5 py-2 text-[13px] font-bold tracking-eyebrow text-white">
+        BLACK FRIDAY
+      </span>
+
+      <!-- clamp faz o título acompanhar a largura da tela, de 40px no celular até 64px no desktop, sem precisar de media query -->
+      <h1 class="text-[clamp(40px,5vw,64px)] leading-[1.02] font-extrabold tracking-heading text-balance">
+        O sistema definitivo para seu restaurante com <span class="text-accent">{{ promo.discountPercent }}% OFF.</span>
+      </h1>
+
+      <p class="max-w-120 text-[19px] leading-relaxed text-muted">
+        Preencha seus dados e libere um cupom de {{ promo.discountPercent }}% OFF no primeiro mês.
+      </p>
+
+      <!-- O Angular remove o espaço que fica sozinho entre duas tags, por isso o ml-1.5 no preço novo, senão ele gruda no antigo -->
+      <p class="text-[17px] text-muted">
+        Planos a partir de <s>{{ promo.basePrice | currency: 'BRL' : 'symbol' : '1.0-0' }}</s>
+        <strong class="ml-1.5 font-bold text-accent">{{ finalPrice | currency: 'BRL' }}/mês</strong>
+      </p>
+    </div>
+
+    <app-coupon-card />
+  </div>
+</section>
