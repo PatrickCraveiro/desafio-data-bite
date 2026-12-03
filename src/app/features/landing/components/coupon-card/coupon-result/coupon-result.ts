@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, input, output, signal } from '@angular/core';
+import { Component, input, output, signal } from '@angular/core';
 import { PROMO } from '../../../promo';
 
 @Component({
@@ -10,27 +10,22 @@ export class CouponResult {
   readonly firstName = input.required<string>();
   readonly code = input.required<string>();
   readonly restart = output<void>();
+  readonly codeCopied = output<void>();
+  readonly signupClicked = output<void>();
 
   protected readonly promo = PROMO;
   protected readonly copied = signal(false);
 
-  private resetCopied?: ReturnType<typeof setTimeout>;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.resetCopied));
-  }
-
   protected async copyCode(): Promise<void> {
-    // Se o navegador bloquear a área de transferência, só não mostro o "Copiado",
-    // pra não dizer que copiou quando não copiou
+    // Se o navegador bloquear a cópia, não mostra o "Copiado"
     try {
       await navigator.clipboard.writeText(this.code());
     } catch {
       return;
     }
 
+    this.codeCopied.emit();
     this.copied.set(true);
-    clearTimeout(this.resetCopied);
-    this.resetCopied = setTimeout(() => this.copied.set(false), 2000);
+    setTimeout(() => this.copied.set(false), 2000);
   }
 }

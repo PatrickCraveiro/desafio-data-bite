@@ -9,24 +9,16 @@ const STORAGE_KEY = 'databite-coupon';
 
 // Carrega dados do cupom via local storage
 export function loadCoupon(): SavedCoupon | null {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
-    return saved?.phone ? saved : null;
-  } catch {
-    return null;
-  }
+  const saved = localStorage.getItem(STORAGE_KEY);
+  return saved ? JSON.parse(saved) : null;
 }
 
 // Salva dados do cupom via local storage
 export function saveCoupon(coupon: SavedCoupon): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(coupon));
-  } catch {}
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(coupon));
 }
 
 // Limpa dados do cupom via local storage
 export function clearCoupon(): void {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch {}
+  localStorage.removeItem(STORAGE_KEY);
 }

@@ -28,12 +28,33 @@ describe('CouponResult', () => {
     expect(copyButton().textContent!.trim()).toBe('Copiado ✓');
   });
 
+  it('avisa que o código foi copiado', async () => {
+    const codeCopied = vi.fn();
+    fixture.componentInstance.codeCopied.subscribe(codeCopied);
+
+    copyButton().click();
+    await fixture.whenStable();
+
+    expect(codeCopied).toHaveBeenCalled();
+  });
+
+  it('abre o site da Databite em nova aba no CTA', () => {
+    const link = el.querySelector<HTMLAnchorElement>('a')!;
+
+    expect(link.textContent!.trim()).toBe('Cadastre seu restaurante');
+    expect(link.href).toBe('https://www.databite.com.br/');
+    expect(link.target).toBe('_blank');
+  });
+
   it('não mostra "Copiado" se o navegador bloquear a cópia', async () => {
     writeText.mockRejectedValue(new Error('bloqueado'));
+    const codeCopied = vi.fn();
+    fixture.componentInstance.codeCopied.subscribe(codeCopied);
 
     copyButton().click();
     await fixture.whenStable();
 
     expect(copyButton().textContent!.trim()).toBe('Copiar');
+    expect(codeCopied).not.toHaveBeenCalled();
   });
 });

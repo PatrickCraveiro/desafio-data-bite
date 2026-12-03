@@ -1,43 +1,39 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable } from '@angular/core';
+import { doc, getDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { PROMO } from '../../features/landing/promo';
 import { delay, withTimeout } from '../../shared/utils/async';
 import { generateCouponCode } from '../../shared/utils/coupon-code';
-import { isPermissionDenied } from '../firebase/errors';
-import { FIRESTORE } from '../firebase/firestore';
+import { db } from '../firebase/firestore';
 
 const TIMEOUT_MS = 10_000;
 const RETRY_DELAY_MS = 2_000;
+const MAX_ATTEMPTS = 5;
 
 @Injectable({ providedIn: 'root' })
 export class CouponService {
-  private readonly db = inject(FIRESTORE);
-
-  async generate(phone: string, attempts = 5): Promise<string> {
-    for (let attempt = 1; ; attempt++) {
+  // Tenta algumas vezes, para cobrir falha de rede ou diferença de relógio com o servidor
+  async generate(phone: string): Promise<string> {
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       try {
         return await withTimeout(this.save(phone), TIMEOUT_MS);
-      } catch (error) {
-        // Recusado pelas regras: a pessoa já tem cupom, ainda não deu 120s ou o código já existe
-        if (isPermissionDenied(error)) {
-          const existing = await this.find(phone).catch(() => null);
-          if (existing) return existing;
-        }
-
-        if (attempt >= attempts) throw error;
+      } catch {
+        // Se outra aba já gerou o cupom, as regras recusam e usamos o que já existe
+        const existing = await this.find(phone).catch(() => null);
+        if (existing) return existing;
         await delay(RETRY_DELAY_MS);
       }
     }
+
+    throw new Error('Não foi possível gerar o cupom');
   }
 
   async find(phone: string): Promise<string | null> {
-    const [db, { doc, getDoc }] = await Promise.all([this.db, import('firebase/firestore')]);
     const snapshot = await withTimeout(getDoc(doc(db, 'coupons', phone)), TIMEOUT_MS);
-    return snapshot.exists() ? (snapshot.data()['code'] as string) : null;
+    return snapshot.exists() ? snapshot.data()['code'] : null;
   }
 
   // Cupom e código gravados juntos (batch): ou salva os dois, ou nenhum
   private async save(phone: string): Promise<string> {
-    const [db, { doc, serverTimestamp, writeBatch }] = await Promise.all([this.db, import('firebase/firestore')]);
     const code = generateCouponCode(PROMO.couponPrefix);
 
     const batch = writeBatch(db);

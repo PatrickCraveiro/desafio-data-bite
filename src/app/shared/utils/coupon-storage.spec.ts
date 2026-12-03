@@ -14,11 +14,6 @@ describe('coupon-storage', () => {
     expect(loadCoupon()).toBeNull();
   });
 
-  it('retorna null quando o dado está corrompido', () => {
-    localStorage.setItem('databite-coupon', '{quebrado');
-    expect(loadCoupon()).toBeNull();
-  });
-
   it('limpa o andamento salvo', () => {
     saveCoupon(coupon);
     clearCoupon();

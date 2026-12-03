@@ -1,5 +1,7 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { CouponService } from '../../../../core/services/coupon.service';
+import { EventService, EventType } from '../../../../core/services/event.service';
+import { LeadService } from '../../../../core/services/lead.service';
 import { SavedCoupon, clearCoupon, loadCoupon, saveCoupon } from '../../../../shared/utils/coupon-storage';
 import { PROMO } from '../../promo';
 import { CouponForm, SubmittedLead } from './coupon-form/coupon-form';
@@ -15,6 +17,8 @@ type Stage = 'form' | 'timer' | 'coupon';
 })
 export class CouponCard {
   private readonly couponService = inject(CouponService);
+  private readonly eventService = inject(EventService);
+  private readonly leadService = inject(LeadService);
 
   protected readonly stage = signal<Stage>('form');
   protected readonly name = signal('');
@@ -62,11 +66,23 @@ export class CouponCard {
     if (lead.existing) {
       this.stage.set('coupon');
       try {
-        this.code.set(await this.couponService.generate(lead.phone, 1));
-        return;
+        const code = await this.couponService.find(lead.phone);
+        if (code) {
+          this.code.set(code);
+          return;
+        }
+
+        // Continua a fila pelo horário do servidor, mesmo vindo de outro aparelho
+        const startedAt = await this.leadService.findStartedAt(lead.phone);
+        if (startedAt) this.endAt.set(startedAt + PROMO.countdownSeconds * 1000);
       } catch {
-        // Se os 2 minutos ainda não terminaram, volta para a fila.
+        // Sem conexão para consultar, segue com os 2 minutos cheios
       }
+    }
+
+    if (this.endAt() <= Date.now()) {
+      this.onTimerFinished();
+      return;
     }
 
     this.stage.set('timer');
@@ -79,14 +95,17 @@ export class CouponCard {
 
   protected async generateCoupon(): Promise<void> {
     this.couponError.set(false);
-    const phone = this.phone();
 
     try {
-      const code = await this.couponService.generate(phone);
-      if (this.phone() === phone) this.code.set(code);
+      this.code.set(await this.couponService.generate(this.phone()));
     } catch {
-      if (this.phone() === phone) this.couponError.set(true);
+      this.couponError.set(true);
     }
+  }
+
+  // Celular como leadId, para saber quem pegou o cupom e não terminou o cadastro
+  protected trackEvent(type: EventType): void {
+    this.eventService.track(type, this.phone());
   }
 
   protected onRestart(): void {

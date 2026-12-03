@@ -17,7 +17,10 @@
 
 <p class="text-base text-muted">{{ promo.discountPercent }}% OFF no primeiro mês.</p>
 
-<button type="button" class="btn-primary">Cadastre seu restaurante</button>
+<!-- Abre em nova aba para a pessoa não perder o cupom da tela -->
+<a href="https://www.databite.com.br/" target="_blank" rel="noopener" class="btn-primary" (click)="signupClicked.emit()">
+  Cadastre seu restaurante
+</a>
 
 <!-- Tem cara de link, mas é botão porque executa uma ação (volta pro formulário) em vez de levar pra outra página -->
 <button

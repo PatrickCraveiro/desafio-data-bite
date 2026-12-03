@@ -9,6 +9,12 @@ service cloud.firestore {
       allow create: if isValidLead(phone, request.resource.data);
     }
 
+    // Horário de entrada na fila, separado do lead para não expor dados pessoais na leitura
+    match /queue/{phone} {
+      allow get: if true;
+      allow create: if isValidQueue(phone, request.resource.data);
+    }
+
     // Um cupom por celular. Leitura liberada só pelo ID, para recuperar o cupom em outro aparelho
     match /coupons/{phone} {
       allow get: if true;
@@ -38,6 +44,13 @@ service cloud.firestore {
         && isServerTime(lead.createdAt);
     }
 
+    function isValidQueue(phone, entry) {
+      return entry.keys().hasOnly(['startedAt'])
+        && isServerTime(entry.startedAt)
+        && !exists(/databases/$(database)/documents/leads/$(phone))
+        && existsAfter(/databases/$(database)/documents/leads/$(phone));
+    }
+
     // Cupom liberado só 120s após o cadastro, pelo horário do servidor (mesmo valor do countdownSeconds no promo.ts)
     function isValidCoupon(phone, coupon) {
       return coupon.keys().hasOnly(['code', 'createdAt'])
@@ -58,9 +71,9 @@ service cloud.firestore {
 
     function isValidEvent(event) {
       return event.keys().hasOnly(['type', 'leadId', 'createdAt'])
-        && event.keys().hasAll(['type', 'createdAt'])
+        && event.keys().hasAll(['type', 'leadId', 'createdAt'])
         && event.type in ['page_view', 'coupon_copied', 'signup_clicked']
-        && (!('leadId' in event) || isPhone(event.leadId))
+        && (event.leadId == null || isPhone(event.leadId))
         && isServerTime(event.createdAt);
     }
   }

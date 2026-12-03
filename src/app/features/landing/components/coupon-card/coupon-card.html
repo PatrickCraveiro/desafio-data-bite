@@ -11,7 +11,13 @@
     }
     @case ('coupon') {
       @if (code()) {
-        <app-coupon-result [firstName]="firstName()" [code]="code()" (restart)="onRestart()" />
+        <app-coupon-result
+          [firstName]="firstName()"
+          [code]="code()"
+          (restart)="onRestart()"
+          (codeCopied)="trackEvent('coupon_copied')"
+          (signupClicked)="trackEvent('signup_clicked')"
+        />
       } @else if (couponError()) {
         <div class="flex flex-1 flex-col justify-center gap-5 text-center">
           <p role="alert" class="text-[17px] font-semibold text-ink-strong">

@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CouponService } from '../../../../core/services/coupon.service';
+import { EventService } from '../../../../core/services/event.service';
 import { LeadService } from '../../../../core/services/lead.service';
 import { loadCoupon, saveCoupon } from '../../../../shared/utils/coupon-storage';
 import { CouponCard } from './coupon-card';
@@ -9,6 +10,9 @@ describe('CouponCard', () => {
   let el: HTMLElement;
   let create: ReturnType<typeof vi.fn>;
   let generate: ReturnType<typeof vi.fn>;
+  let find: ReturnType<typeof vi.fn>;
+  let findStartedAt: ReturnType<typeof vi.fn>;
+  let track: ReturnType<typeof vi.fn>;
 
   const text = () => el.textContent!.replace(/\s+/g, ' ');
   const button = (label: string) => [...el.querySelectorAll('button')].find((b) => b.textContent!.includes(label))!;
@@ -48,11 +52,16 @@ describe('CouponCard', () => {
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
     create = vi.fn().mockResolvedValue('created');
     generate = vi.fn().mockResolvedValue('BB30-ABCD2345');
+    find = vi.fn().mockResolvedValue(null);
+    findStartedAt = vi.fn().mockResolvedValue(null);
+    track = vi.fn();
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn().mockResolvedValue(undefined) }, configurable: true });
 
     TestBed.configureTestingModule({
       providers: [
-        { provide: LeadService, useValue: { create } },
-        { provide: CouponService, useValue: { generate } },
+        { provide: LeadService, useValue: { create, findStartedAt } },
+        { provide: CouponService, useValue: { generate, find } },
+        { provide: EventService, useValue: { track } },
       ],
     });
     localStorage.clear();
@@ -105,16 +114,34 @@ describe('CouponCard', () => {
 
   it('cadastro repetido que já tem cupom vai direto para o cupom', async () => {
     create.mockResolvedValue('existing');
+    find.mockResolvedValue('BB30-WXYZ6789');
     await fillAndSubmit();
 
-    expect(generate).toHaveBeenCalledWith('21999998888', 1);
-    expect(text()).toContain('BB30-ABCD2345');
-    expect(text()).not.toContain('02:00');
+    expect(find).toHaveBeenCalledWith('21999998888');
+    expect(generate).not.toHaveBeenCalled();
+    expect(text()).toContain('BB30-WXYZ6789');
   });
 
-  it('cadastro repetido que ainda não passou pela fila volta para o timer', async () => {
+  it('cadastro repetido no meio da fila continua pelo horário do servidor', async () => {
     create.mockResolvedValue('existing');
-    generate.mockRejectedValueOnce(new Error('permission-denied'));
+    findStartedAt.mockResolvedValue(Date.now() - 60_000);
+    await fillAndSubmit();
+
+    expect(text()).toContain('01:00');
+  });
+
+  it('cadastro repetido com a fila já encerrada gera o cupom', async () => {
+    create.mockResolvedValue('existing');
+    findStartedAt.mockResolvedValue(Date.now() - 180_000);
+    await fillAndSubmit();
+
+    expect(generate).toHaveBeenCalledWith('21999998888');
+    expect(text()).toContain('BB30-ABCD2345');
+  });
+
+  it('cadastro repetido sem conexão para consultar segue com 2 minutos', async () => {
+    create.mockResolvedValue('existing');
+    find.mockRejectedValue(new Error('timeout'));
     await fillAndSubmit();
 
     expect(text()).toContain('02:00');
@@ -171,5 +198,27 @@ describe('CouponCard', () => {
     await fixture.whenStable();
 
     expect(loadCoupon()).toBeNull();
+  });
+
+  it('registra o evento de cupom copiado com o celular', async () => {
+    await fillAndSubmit();
+    await advance(120_000);
+
+    button('Copiar').click();
+    await settle();
+
+    expect(track).toHaveBeenCalledWith('coupon_copied', '21999998888');
+  });
+
+  it('registra o clique em "Cadastre seu restaurante" com o celular', async () => {
+    await fillAndSubmit();
+    await advance(120_000);
+
+    const link = el.querySelector<HTMLAnchorElement>('a[href="https://www.databite.com.br/"]')!;
+    // Evita a navegação de verdade no ambiente de teste
+    link.addEventListener('click', (event) => event.preventDefault());
+    link.click();
+
+    expect(track).toHaveBeenCalledWith('signup_clicked', '21999998888');
   });
 });
