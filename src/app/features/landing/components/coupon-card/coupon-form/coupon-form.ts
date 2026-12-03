@@ -20,9 +20,13 @@ export class CouponForm {
   private readonly leadService = inject(LeadService);
 
   protected readonly form = this.fb.group({
+    // Nome completo para personalizar a fila e o cupom, e para o comercial saber com quem falar caso não seja utilizado o cupom
     name: ['', [Validators.required, fullNameValidator]],
+    // Nome do restaurante para qualificar o lead, com mínimo de 3 caracteres para evitar valor sem sentido
     restaurant: ['', [Validators.required, minTrimmedLength(3)]],
+    // Celular porque o WhatsApp é o canal mais usado com donos de restaurante, também serve de ID para limitar um cupom por pessoa
     phone: ['', [Validators.required, brMobileValidator]],
+    // E-mail como canal formal para enviar proposta e contrato
     email: ['', [Validators.required, Validators.email]],
   });
 
